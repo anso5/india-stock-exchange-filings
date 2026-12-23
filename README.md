@@ -1,8 +1,8 @@
 # india-stock-exchange-filings
 
-Download a company's filings from NSE and BSE, sorted into folders with an index. It can also turn XBRL filings into CSV files and PDFs into text.
+Pulling a company's filings from NSE and BSE by hand is slow. This tool downloads them for any date range, sorts them into folders and builds an index with the date, title and source link of each one.
 
-**OCR is built in.** Some filings are scans or photographs, where the text cannot be selected or searched. The tool spots these, reads them with OCR and saves the words as a text file you can search, copy or analyse.
+It parses XBRL filings into CSV files and extracts text from PDFs. Scanned pages go through OCR, so you can search those as well.
 
 ## Setup
 
