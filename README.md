@@ -3,10 +3,6 @@
 Fetch corporate filings from the Indian exchanges (NSE and BSE) and, optionally,
 parse the machine-readable ones into tables. Give it a ticker and a date range.
 
-NSE carries the full set and answers reliably. BSE is attempted when reachable
-and skipped (with a note) when it isn't, so a run always finishes on NSE alone.
-
-
 ## Install
 
 ```
