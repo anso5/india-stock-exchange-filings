@@ -1,74 +1,121 @@
 # india-stock-exchange-filings
 
-Fetch corporate filings from the Indian exchanges (NSE and BSE) and, optionally,
-parse the machine-readable ones into tables. Give it a ticker and a date range.
+Download a company's filings from NSE and BSE, sorted into folders with an index. It can also turn XBRL filings into CSV files and PDFs into text.
 
-## Install
+**OCR is built in.** Some filings are scans or photographs, where the text cannot be selected or searched. The tool spots these, reads them with OCR and saves the words as a text file you can search, copy or analyse.
 
-```
-pip install -e .            # core: fetch + XBRL + text PDF
-pip install -e ".[ocr]"     # add OCR for scanned PDFs (needs Tesseract + poppler)
-```
+## Setup
 
-## Use
+You need Python 3.9 or newer from [python.org](https://www.python.org/downloads/) and [Git](https://git-scm.com/downloads).
 
-```
-india-filings --symbol RELIANCE
-india-filings --symbol INFY --years 5
-india-filings --symbol TATAPOWER --from 2022-01-01 --to 2024-12-31
-india-filings --bse 500325                       # BSE code; the symbol is resolved
-india-filings --isin INE009A01021                # resolve both from an ISIN
-india-filings --symbol SBIN --exchange nse        # one exchange
-india-filings --symbol INFY --parse xbrl          # download, then extract the XBRL
+### Windows
+
+When installing Python, tick **Add python.exe to PATH**. Then open **PowerShell** from the Start menu and run:
+
+```powershell
+git clone https://github.com/anso5/india-stock-exchange-filings.git
+cd india-stock-exchange-filings
+python -m pip install -e .
 ```
 
-Pass any one identifier; the rest are found by matching the NSE and BSE scrip
-masters on ISIN. Add `--no-resolve` to use exactly what you pass, which is what
-you want for a delisted or SME scrip.
+### macOS and Linux
 
-## What you get
+Open **Terminal** and run:
 
-```
-RELIANCE/
-  index.csv          one row per filing: date, category, format, status, path, url
-  failures.txt
-  NSE/<category>/...  the downloaded files
-  BSE/<category>/...
-  extracted/          parsed output when --parse is used
+```bash
+git clone https://github.com/anso5/india-stock-exchange-filings.git
+cd india-stock-exchange-filings
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 ```
 
-With `--parse`, XBRL filings (results, shareholding, board meetings, governance,
-BRSR) become CSVs, and text PDFs become `.txt`. A PDF with no text layer is sent
-to OCR automatically and its output is flagged low-confidence.
+Run `source .venv/bin/activate` again in each new terminal. On macOS, also run **Install Certificates.command** from the Python folder in Applications once. On Ubuntu or Debian, install `python3-venv` first.
 
-## As a library
+### Without Git
 
-```python
-from india_filings.fetch import Fetcher, resolve
-from india_filings.fetch.http import Http
-from india_filings.util import date_range
+On the [repository page](https://github.com/anso5/india-stock-exchange-filings), click **Code**, then **Download ZIP**. Extract it, open a terminal in the folder that contains `pyproject.toml`, and follow the steps above from the line after `cd`.
 
-http = Http()
-ids = resolve(http, symbol="INFY")
-records = Fetcher(ids, out="data", http=http).set_range(*date_range(years=3)).run()
+## Usage
+
+Name any company listed on NSE or BSE, using its NSE symbol, BSE ticker or BSE scrip code. `XYZLTD` and `999999` below are made-up placeholders, so swap in your own.
+
+```
+india-filings --symbol XYZLTD      # NSE symbol or BSE ticker
+india-filings --bse 999999         # BSE scrip code
 ```
 
-The date range bounds every section, including the ones NSE returns in full
-(shareholding, board meetings). Undated filings, such as some quarterly results,
-are kept.
+Either command downloads the last three years of filings into a folder for that company.
+
+If `india-filings` is not recognised, type `python -m india_filings.cli` instead.
+
+More examples:
+
+```
+india-filings --symbol XYZLTD --years 5
+india-filings --symbol XYZLTD --from 2022-01-01 --to 2024-12-31
+india-filings --bse 999999 --exchange bse
+india-filings --symbol XYZLTD --parse all
+```
+
+| Option | What it does | Default |
+|---|---|---|
+| `--symbol`, `--bse`, `--isin` | Which company. One is enough | |
+| `--years` | How many years back | 3 |
+| `--from`, `--to` | Exact dates, `YYYY-MM-DD` | |
+| `--exchange` | `nse`, `bse` or `both` | `both` |
+| `--parse` | `xbrl`, `text` or `all` | off |
+| `--out` | Where to save | current folder |
+| `--no-resolve` | Skip the company list lookup, for delisted or SME companies | off |
 
 ## How it works
 
-See `DESIGN.md` for the three-layer design (fetch, classify, extract), the
-fallback behaviour, and the OCR tiers. `VALIDATION.md` records how each step was
-tested, including a live run and the OCR check.
+1. It looks the company up in the official NSE and BSE company lists and matches the two by ISIN, the company's unique security number. That is why one identifier is enough.
+2. It asks each exchange for the company's filings in your date range, using the same data feeds their websites use.
+3. It downloads each attached file, sorts it by exchange and category, and records it in the index.
+4. With `--parse`, it reads the downloaded files and writes out CSV or text.
+
+## Output
+
+```
+XYZLTD/
+  index.csv        every filing, with its date, title, file path and source link
+  failures.txt     anything to check
+  NSE/             files by category
+  BSE/             files by category
+  extracted/       CSV and text files from --parse
+```
+
+NSE covers announcements, results, annual reports, shareholding, board meetings, corporate actions, voting, governance, sustainability reports, insider and pledge disclosures, and offer documents. BSE covers announcements and annual reports. If BSE cannot be reached, the run carries on with NSE.
+
+Running a command again downloads only what is new. Filings with no date are always included.
+
+## OCR for scanned PDFs
+
+```
+india-filings --symbol XYZLTD --parse text
+```
+
+PDFs with selectable text become `.txt` files. Scanned ones go through OCR automatically and become `.ocr.txt` files. Both are saved in `extracted/`.
+
+OCR needs two free programs, Tesseract and Poppler.
+
+- **Windows:** install [Tesseract](https://github.com/UB-Mannheim/tesseract/wiki) and [Poppler](https://github.com/oschwartz10612/poppler-windows/releases), and add both to your PATH.
+- **macOS:** `brew install tesseract poppler`, using [Homebrew](https://brew.sh).
+- **Ubuntu or Debian:** `sudo apt install tesseract-ocr poppler-utils`
+
+Then run this in the project folder:
+
+```
+python -m pip install -e ".[ocr]"
+```
+
+OCR reads English and can get characters wrong, so check any figure you rely on.
 
 ## Disclaimer
 
-Not affiliated with NSE or BSE. For personal, educational, and research use. It
-ships no exchange data, and you are responsible for following each exchange's
-terms of use and for not redistributing their data. See `DISCLAIMER.md`.
+Not affiliated with NSE or BSE. For personal, educational and research use. Follow each exchange's terms of use and do not redistribute their data. See [DISCLAIMER.md](DISCLAIMER.md).
 
 ## License
 
-MIT, see `LICENSE`.
+[MIT](LICENSE)
