@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.DS_Store
+
+# never commit downloaded filings
+/data/
+*.pdf
+*.xml
+*.zip
+!tests/fixtures/*

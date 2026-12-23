@@ -1,0 +1,14 @@
+{
+  "xml": "xbrl",
+  "html": "xbrl",
+  "htm": "xbrl",
+  "pdf": "pdf_text",
+  "mp3": "audio",
+  "wav": "audio",
+  "txt": "skip",
+  "csv": "skip",
+  "zip": "skip",
+  "xlsx": "skip",
+  "xls": "skip",
+  "docx": "skip"
+}

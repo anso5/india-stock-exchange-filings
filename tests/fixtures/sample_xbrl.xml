@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xbrl xmlns:fin="http://example.org/fin">
+  <fin:Revenue contextRef="D2026" unitRef="INR" decimals="0">26410</fin:Revenue>
+  <fin:ProfitLoss contextRef="D2026" unitRef="INR" decimals="0">3070</fin:ProfitLoss>
+  <fin:NameOfCompany contextRef="D2026">Example Industries Ltd</fin:NameOfCompany>
+</xbrl>
