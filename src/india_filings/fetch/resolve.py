@@ -4,17 +4,33 @@ import io
 from .bse import WEB as BSE_WEB
 
 NSE_MASTER = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
+SME_MASTER = ("https://nsearchives.nseindia.com/emerge/corporates/"
+              "content/SME_EQUITY_L.csv")
 BSE_MASTER = ("https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w"
               "?Group=&Scripcode=&industry=&segment=Equity&status=Active")
 
 
-def _nse_rows(http):
-    txt = http.get(NSE_MASTER).decode("utf-8", "replace")
+def _csv_rows(http, url):
+    txt = http.get(url).decode("utf-8", "replace")
     out = {}
     for r in csv.DictReader(io.StringIO(txt)):
-        r = {k.strip(): (v or "").strip() for k, v in r.items()}
+        r = {k.strip().replace("_", " "): (v or "").strip() for k, v in r.items()}
         out[r.get("SYMBOL", "").upper()] = r
     return out
+
+
+def sme_rows(http):
+    return _csv_rows(http, SME_MASTER)
+
+
+def _nse_rows(http):
+    rows = {}
+    for load in (sme_rows, lambda h: _csv_rows(h, NSE_MASTER)):
+        try:
+            rows.update(load(http))
+        except Exception:
+            pass
+    return rows
 
 
 def _bse_rows(http):
@@ -29,11 +45,8 @@ def resolve(http, symbol=None, bse=None, isin=None, company=None):
     bse = (bse or "").strip() or None
     isin = (isin or "").upper() or None
 
-    nse = bse_m = {}
-    try:
-        nse = _nse_rows(http)
-    except Exception:
-        pass
+    bse_m = {}
+    nse = _nse_rows(http)
     try:
         bse_m = _bse_rows(http)
     except Exception:

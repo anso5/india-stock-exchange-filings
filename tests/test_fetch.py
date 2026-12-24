@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from india_filings.fetch import Fetcher, bse
+from india_filings.fetch import Fetcher, bse, nse
 from india_filings.parse import dispatch
 from india_filings.schema import Record
 from tests.fakes import FakeHttp
@@ -35,6 +35,25 @@ class FetchTest(unittest.TestCase):
                 dt.date(2025, 1, 1), dt.date(2026, 12, 31))
             f.run("bse")                       # FakeHttp has no BSE announcements
             self.assertTrue((f.root / "failures.txt").exists())
+
+
+class SmeTest(unittest.TestCase):
+    def test_sme_symbols_use_the_sme_index(self):
+        class Http(FakeHttp):
+            def __init__(self):
+                self.urls = []
+
+            def json(self, url, tries=3):
+                self.urls.append(url)
+                return super().json(url, tries)
+
+        for symbol, index in (("HOLMARC", "sme"), ("RELIANCE", "equities")):
+            http = Http()
+            nse.collect(http, symbol, None, dt.date(2026, 1, 1),
+                        dt.date(2026, 12, 31), [])
+            self.assertTrue(all(f"index={index}&" in u for u in http.urls))
+            period = "Half-Yearly" if index == "sme" else "Quarterly"
+            self.assertTrue(any(f"period={period}" in u for u in http.urls))
 
 
 class BseTest(unittest.TestCase):

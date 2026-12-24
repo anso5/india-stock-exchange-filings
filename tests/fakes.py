@@ -6,6 +6,10 @@ NSE_CSV = (
     "RELIANCE,Reliance Industries Limited,EQ,01-JAN-1995,10,1,INE002A01018,10\n"
     "INFY,Infosys Limited,EQ,08-FEB-1995,5,1,INE009A01021,5\n"
 )
+SME_CSV = (
+    "SYMBOL,NAME_OF_COMPANY,SERIES,DATE_OF_LISTING,PAID_UP_VALUE,ISIN_NUMBER,FACE_VALUE,\n"
+    "HOLMARC,Holmarc Opto-Mechatronics Limited,SM,25-Sep-23,10,INE0LXA01019,10,\n"
+)
 BSE_MASTER = [
     {"SCRIP_CD": "500325", "Scrip_Name": "Reliance Industries Ltd",
      "ISIN_NUMBER": "INE002A01018", "scrip_id": "RELIANCE", "Segment": "Equity"},
@@ -19,6 +23,8 @@ class FakeHttp:
         pass
 
     def get(self, url, tries=3):
+        if "SME_EQUITY_L.csv" in url:
+            return SME_CSV.encode()
         if "EQUITY_L.csv" in url:
             return NSE_CSV.encode()
         if url.lower().endswith(".pdf") or "AttachHis" in url:

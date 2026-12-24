@@ -66,7 +66,7 @@ india-filings --symbol XYZLTD --parse all
 | `--exchange` | `nse`, `bse` or `both` | `both` |
 | `--parse` | `xbrl`, `text` or `all` | off |
 | `--out` | Where to save | current folder |
-| `--no-resolve` | Skip the company list lookup, for delisted or SME companies | off |
+| `--no-resolve` | Skip the company list lookup, for delisted companies | off |
 
 ## How it works
 

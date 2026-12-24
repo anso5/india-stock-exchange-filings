@@ -38,6 +38,11 @@ class ResolveTest(unittest.TestCase):
 
         self.assertEqual(resolve(ColdBse(), symbol="RELIANCE")["bse"], "500325")
 
+    def test_sme_symbol_fills_name_and_isin(self):
+        ids = resolve(self.http, symbol="HOLMARC")
+        self.assertEqual(ids["isin"], "INE0LXA01019")
+        self.assertEqual(ids["company"], "Holmarc Opto-Mechatronics Limited")
+
     def test_unknown_symbol_returns_none(self):
         ids = resolve(self.http, symbol="NOPE")
         self.assertIsNone(ids["bse"])
