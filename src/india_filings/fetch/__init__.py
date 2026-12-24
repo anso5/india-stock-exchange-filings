@@ -77,6 +77,7 @@ class Fetcher:
 
     def _download(self, it, folder, rec):
         tag = it.get("name") or clean(it["title"], 10)
+        failed = []
         for url in it["urls"]:
             ext = ext_of(url)
             path = folder / f"{it['date']}_{clean(it['title'], 60)}_{tag}.{ext}"
@@ -97,7 +98,8 @@ class Fetcher:
                 time.sleep(0.3)
                 return
             except Exception as e:
-                self.errors.append(f"{it['category']} {it['date']}: {e}")
+                failed.append(f"{it['category']} {it['date']}: {e}")
+        self.errors += failed             # only when no address worked
         rec.status = "FAILED"
         self.records.append(rec)
 

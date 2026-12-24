@@ -44,8 +44,13 @@ def collect(http, scrip, start, end, errors):
 
     try:
         for r in http.json(f"{API}AnnualReport_New/w?scripcode={scrip}").get("Table", []):
+            date = iso_date(r.get("Fld_AuthoriseDate"))
+            year = str(r.get("Year"))
+            if (date == "undated" and year.isdigit()
+                    and not start.year <= int(year) <= end.year):
+                continue                  # old reports only carry a year
             items.append({"category": "Annual Reports",
-                          "date": iso_date(r.get("Fld_AuthoriseDate")),
+                          "date": date,
                           "title": f"Annual report {r.get('Year')}",
                           "urls": [r["PDFDownload"].replace("\\", "/")]})
     except Exception as e:

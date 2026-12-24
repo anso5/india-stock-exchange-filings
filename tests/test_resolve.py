@@ -24,6 +24,20 @@ class ResolveTest(unittest.TestCase):
         self.assertEqual(ids["symbol"], "RELIANCE")
         self.assertEqual(ids["bse"], "500325")
 
+    def test_bse_cookies_loaded_before_company_list(self):
+        class ColdBse(FakeHttp):
+            warmed = False
+
+            def warm(self, *pages):
+                self.warmed = True
+
+            def json(self, url, tries=3):
+                if "ListofScripData" in url and not self.warmed:
+                    raise RuntimeError("403")
+                return super().json(url, tries)
+
+        self.assertEqual(resolve(ColdBse(), symbol="RELIANCE")["bse"], "500325")
+
     def test_unknown_symbol_returns_none(self):
         ids = resolve(self.http, symbol="NOPE")
         self.assertIsNone(ids["bse"])

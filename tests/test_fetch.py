@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from india_filings.fetch import Fetcher
+from india_filings.fetch import Fetcher, bse
 from india_filings.parse import dispatch
 from india_filings.schema import Record
 from tests.fakes import FakeHttp
@@ -35,6 +35,38 @@ class FetchTest(unittest.TestCase):
                 dt.date(2025, 1, 1), dt.date(2026, 12, 31))
             f.run("bse")                       # FakeHttp has no BSE announcements
             self.assertTrue((f.root / "failures.txt").exists())
+
+
+class BseTest(unittest.TestCase):
+    def test_second_address_is_not_a_failure(self):
+        class Http(FakeHttp):
+            def get(self, url, tries=3):
+                if "good" in url:
+                    return b"%PDF-1.4"
+                raise RuntimeError("404")
+
+        with tempfile.TemporaryDirectory() as d:
+            f = Fetcher({"bse": "500325"}, out=d, http=Http())
+            item = {"category": "A", "date": "2026-01-01", "title": "t",
+                    "urls": ["https://x/bad.pdf", "https://x/good.pdf"]}
+            f._save_item("BSE", item)
+            self.assertEqual((f.records[0].status, f.errors), ("saved", []))
+            f._save_item("BSE", dict(item, title="u", urls=["https://x/bad.pdf"]))
+            self.assertEqual((f.records[1].status, len(f.errors)), ("FAILED", 1))
+
+    def test_undated_annual_reports_follow_the_year(self):
+        class Http(FakeHttp):
+            def json(self, url, tries=3):
+                if "AnnualReport" in url:
+                    return {"Table": [{"Year": y, "Fld_AuthoriseDate": None,
+                                       "PDFDownload": "https://x/a.pdf"}
+                                      for y in ("1997", "2025", "2026")]}
+                return {"Table": []}
+
+        items = bse.collect(Http(), "500325", dt.date(2025, 6, 1),
+                            dt.date(2026, 6, 1), [])
+        self.assertEqual([i["title"] for i in items],
+                         ["Annual report 2025", "Annual report 2026"])
 
 
 class DispatchTest(unittest.TestCase):

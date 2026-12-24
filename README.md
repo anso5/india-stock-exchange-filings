@@ -88,7 +88,7 @@ XYZLTD/
 
 NSE covers announcements, results, annual reports, shareholding, board meetings, corporate actions, voting, governance, sustainability reports, insider and pledge disclosures, and offer documents. BSE covers announcements and annual reports. If BSE cannot be reached, the run carries on with NSE.
 
-Running a command again downloads only what is new. Filings with no date are always included.
+Running a command again downloads only what is new. Filings with no date are always included, except older BSE annual reports, which are matched by their year.
 
 ## OCR for scanned PDFs
 

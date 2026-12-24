@@ -1,6 +1,8 @@
 import csv
 import io
 
+from .bse import WEB as BSE_WEB
+
 NSE_MASTER = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 BSE_MASTER = ("https://api.bseindia.com/BseIndiaAPI/api/ListofScripData/w"
               "?Group=&Scripcode=&industry=&segment=Equity&status=Active")
@@ -16,6 +18,7 @@ def _nse_rows(http):
 
 
 def _bse_rows(http):
+    http.warm(BSE_WEB + "/")           # 403 without session cookies
     return {str(r.get("SCRIP_CD", "")).strip(): r for r in http.json(BSE_MASTER)}
 
 
